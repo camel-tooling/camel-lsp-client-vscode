@@ -2,6 +2,7 @@
 
 ## 1.15.0
 
+- Deprecate this extension: its Camel Language Server features are part of [Kaoto](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-kaoto) 2.15 and later
 - Update Camel Quarkus Catalog from 3.26.0 to 3.27.0
 - Update default Camel Catalog version from 4.14.0 to 4.15.0
 - Update default Camel version used for Camel JBang from 4.14.0 to 4.15.0

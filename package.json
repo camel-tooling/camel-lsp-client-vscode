@@ -1,7 +1,7 @@
 {
   "name": "vscode-apache-camel",
-  "displayName": "Language Support for Apache Camel by Red Hat",
-  "description": "Provides completion, validation and documentation features for Apache Camel URI elements.",
+  "displayName": "[Deprecated] Language Support for Apache Camel by Red Hat",
+  "description": "[Deprecated] The Camel Language Server features moved to the Kaoto extension. Provides completion, validation and documentation features for Apache Camel URI elements.",
   "license": "Apache-2.0",
   "version": "1.15.0",
   "preview": false,
