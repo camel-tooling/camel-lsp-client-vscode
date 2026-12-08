@@ -1,7 +1,6 @@
 .vscode/**
 .project
 .circleci/**
-Jenkinsfile
 .github/**
 typings/**
 out/test/**

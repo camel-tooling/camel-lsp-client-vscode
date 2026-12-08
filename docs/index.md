@@ -1,3 +1,5 @@
+> **This extension is deprecated.** Its Camel Language Server features are now part of [Kaoto](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-kaoto) 2.15 and later. See [Moving to Kaoto](https://github.com/camel-tooling/camel-lsp-client-vscode#moving-to-kaoto).
+
 ## Introduction
 
 Welcome to the `VS Code extension Language Support for Apache Camel` project created by Red Hat! Here you'll find a description of how to use VS Code extension providing Language Support for Apache Camel.

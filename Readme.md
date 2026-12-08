@@ -1,9 +1,10 @@
 <h1>
-!!! THIS EXTENSION WILL BE DEPRECATED SOON !!!
+⚠️ THIS EXTENSION IS DEPRECATED ⚠️
 <hr/>
-We plan to migrate parts of this project to <a href="https://kaoto.io">Kaoto</a>.
- <br/><br/><br/>
 </h1>
+
+**Its Camel Language Server features are now part of [Kaoto](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-kaoto) 2.15 and later.** Install Kaoto, then disable or uninstall this extension: see [Moving to Kaoto](#moving-to-kaoto).
+<br/><br/>
 
 <h1 align="center">
   <img alt="Language Support for Apache Camel" width="125" height="125" src="https://raw.githubusercontent.com/camel-tooling/camel-lsp-client-vscode/main/icons/icon128.png">
@@ -33,6 +34,21 @@ This is the <a href="https://code.visualstudio.com/">Visual Studio Code</a> exte
 </p><br/>
 
 <p align="center"><img src="./docs/images/completion.gif" alt="Completion for XML DSL" width="100%"/></p>
+
+### Moving to Kaoto
+
+[Kaoto](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-kaoto) 2.15 and later run the [Camel Language Server](https://github.com/camel-tooling/camel-language-server) for Camel routes (`*.camel.yaml`, `*.camel.xml`), Kamelets (`*.kamelet.yaml`) and `application*.properties` files: completion, validation and documentation on hover, based on the Camel catalog selected in Kaoto. Kaoto is also on the [Open VSX Registry](https://open-vsx.org/extension/redhat/vscode-kaoto).
+
+1. Install Kaoto 2.15 or later.
+2. Disable or uninstall this extension. With both enabled, completion items, hovers and problems show up twice in Camel files.
+
+| Setting of this extension | In Kaoto |
+| --- | --- |
+| `camel.Camel catalog version`, `camel.Camel catalog runtime provider` | The Camel catalog selected from the status bar (`kaoto.runtimeCatalogName`) |
+| `camel.extra-components` | `kaoto.lsp.extraComponents` |
+| `camel.ls.java.home` | Java 21 or later from `JAVA_HOME` or the `PATH` |
+
+Kaoto does not cover Java DSL routes, XML, YAML and properties files with other names, completion in `pom.xml`, or the commands that transform routes and create Java DSL routes.
 
 ### Features
 

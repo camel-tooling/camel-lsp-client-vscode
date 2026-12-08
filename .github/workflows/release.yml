@@ -1,0 +1,144 @@
+name: Release
+
+# Publishing uses trusted publishing: the VS Code Marketplace and the Open VSX Registry
+# accept an OIDC token from this workflow file in the `release` environment, so no
+# access token is stored. Renaming this file or the environment needs the trusted
+# publisher registrations of the `redhat` publisher updated.
+
+on:
+  workflow_dispatch:
+    inputs:
+      publishToMarketPlace:
+        description: Publish to the VS Code Marketplace
+        type: boolean
+        default: false
+      publishToOVSX:
+        description: Publish to the Open VSX Registry
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    outputs:
+      vsix: ${{ steps.package.outputs.vsix }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check the tag
+        if: ${{ inputs.publishToMarketPlace || inputs.publishToOVSX }}
+        run: |
+          VERSION=$(jq -r .version package.json)
+          if [ "${GITHUB_REF}" != "refs/tags/${VERSION}" ]; then
+            echo "::error::Publishing runs only on the tag ${VERSION} (the package.json version), not on ${GITHUB_REF}."
+            exit 1
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          java-version: 17
+          distribution: "temurin"
+
+      - name: Install JBang
+        env:
+          JBANG_VERSION: 0.144.0
+          # sha256 of jbang-0.144.0.zip, as in checksums_sha256.txt of the JBang release
+          JBANG_SHA256: ca9127317a02fc5e75a41aec27e7aa5904a0b13d2e284d75d28b85c745c1b6a3
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSfL -o "${RUNNER_TEMP}/jbang.zip" "https://github.com/jbangdev/jbang/releases/download/v${JBANG_VERSION}/jbang-${JBANG_VERSION}.zip"
+          echo "${JBANG_SHA256}  ${RUNNER_TEMP}/jbang.zip" | sha256sum --check --strict
+          unzip -q "${RUNNER_TEMP}/jbang.zip" -d "${RUNNER_TEMP}"
+          echo "${RUNNER_TEMP}/jbang-${JBANG_VERSION}/bin" >> "$GITHUB_PATH"
+
+      - name: Setup JBang (trusted sources)
+        run: jbang trust add https://github.com/apache/
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install vsce and the SBOM tools
+        run: npm install --global --ignore-scripts @vscode/vsce@4.1.1 @cyclonedx/cyclonedx-npm@7.0.1
+
+      - name: npm-ci
+        # The install scripts of the dependencies (vsce-sign, keytar) are not needed to build and test;
+        # postinstall of the extension downloads the Camel Language Server.
+        run: |
+          npm ci --ignore-scripts
+          npm run postinstall
+
+      - name: npm-vscode:prepublish
+        run: npm run vscode:prepublish
+
+      - name: Allow unprivileged user namespace
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: test
+        run: xvfb-run --auto-servernum npm test
+
+      - name: Package
+        id: package
+        run: |
+          VSIX="vscode-apache-camel-$(jq -r .version package.json)-${GITHUB_RUN_NUMBER}.vsix"
+          vsce package --no-yarn -o "${VSIX}"
+          echo "vsix=${VSIX}" >> "$GITHUB_OUTPUT"
+
+      - name: Generate SBOM
+        run: ./scripts/generate-sbom.sh
+
+      - name: Store VSIX
+        uses: actions/upload-artifact@v7
+        with:
+          name: vsix
+          path: ${{ steps.package.outputs.vsix }}
+          if-no-files-found: error
+
+      - name: Store SBOM
+        uses: actions/upload-artifact@v7
+        with:
+          name: sbom
+          path: manifest.json
+          if-no-files-found: error
+
+  publish:
+    needs: package
+    if: ${{ inputs.publishToMarketPlace || inputs.publishToOVSX }}
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Install vsce and ovsx
+        run: npm install --global --ignore-scripts @vscode/vsce@4.1.1 ovsx@1.4.0
+
+      - name: Download VSIX
+        uses: actions/download-artifact@v8
+        with:
+          name: vsix
+
+      - name: Publish to the VS Code Marketplace
+        if: ${{ inputs.publishToMarketPlace }}
+        env:
+          VSIX: ${{ needs.package.outputs.vsix }}
+        run: vsce publish --oidc --skip-duplicate --packagePath "${VSIX}"
+
+      - name: Publish to the Open VSX Registry
+        if: ${{ inputs.publishToOVSX }}
+        env:
+          VSIX: ${{ needs.package.outputs.vsix }}
+        run: ovsx publish --trusted-publishing --skip-duplicate --packagePath "${VSIX}"
