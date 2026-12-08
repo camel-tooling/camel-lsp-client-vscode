@@ -332,7 +332,7 @@ export async function extensionIsActivated(displayName: string): Promise<boolean
 	try {
 		const extensionsView = await (await new ActivityBar().getViewControl('Extensions'))?.openView();
 		const marketplace = (await extensionsView?.getContent().getSection('Installed')) as ExtensionsViewSection;
-		const item = await marketplace.findItem(`@installed ${displayName}`) as ExtensionsViewItem;
+		const item = await findInstalledExtension(marketplace, displayName) as ExtensionsViewItem;
 		const activationTime = await item.findElement(By.className('activationTime'));
 		if (activationTime !== undefined) {
 			return true;
@@ -342,6 +342,35 @@ export async function extensionIsActivated(displayName: string): Promise<boolean
 	} catch (err) {
 		return false;
 	}
+}
+
+/**
+ * Names the Extensions view can show for an extension. Once VS Code reaches the Marketplace, it shows the name
+ * of the published version, which lacks the "[Deprecated] " prefix until a version with it is published.
+ *
+ * @param displayName Name of extension in package.json.
+ * @returns The name from package.json, then the name without the prefix.
+ */
+export function extensionTitles(displayName: string): string[] {
+	const withoutPrefix = displayName.replace(/^\[Deprecated\] /, '');
+	return withoutPrefix === displayName ? [displayName] : [displayName, withoutPrefix];
+}
+
+/**
+ * Find an installed extension in the Extensions view under any of its names, see extensionTitles.
+ *
+ * @param section Installed section of the Extensions view.
+ * @param displayName Name of extension in package.json.
+ * @returns The extension, or undefined.
+ */
+export async function findInstalledExtension(section: ExtensionsViewSection, displayName: string): Promise<ExtensionsViewItem | undefined> {
+	for (const title of extensionTitles(displayName)) {
+		const item = await section.findItem(`@installed ${title}`).catch(() => undefined);
+		if (item !== undefined) {
+			return item;
+		}
+	}
+	return undefined;
 }
 
 /**
