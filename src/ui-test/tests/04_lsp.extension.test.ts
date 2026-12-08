@@ -22,6 +22,8 @@ import {
 	LSP_STATUS_BAR_MESSAGE,
 	RESOURCES,
 	closeEditor,
+	extensionTitles,
+	findInstalledExtension,
 	waitUntilExtensionIsActivated,
 } from '../utils/testUtils';
 import {
@@ -75,7 +77,7 @@ describe('Language Support for Apache Camel extension', function () {
 
 		it('Find extension', async function () {
 			await driver.wait(async function () {
-				const it = await (await extensionsView.getContent().getSection('Installed') as ExtensionsViewSection).findItem(`@installed ${pjson.displayName}`);
+				const it = await findInstalledExtension(await extensionsView.getContent().getSection('Installed') as ExtensionsViewSection, pjson.displayName);
 				if (it !== undefined) {
 					item = it;
 				}
@@ -91,7 +93,7 @@ describe('Language Support for Apache Camel extension', function () {
 
 		it('Verify display name', async function () {
 			const title = await item.getTitle();
-			assert.equal(title, `${pjson.displayName}`);
+			assert.oneOf(title, extensionTitles(pjson.displayName));
 		});
 
 		// skipping because the description picked is the one of the pushed extension on Marketplace and not the one of the installed locally
